@@ -13,7 +13,7 @@ importers:
         version: 2.6.11
       '@johnnymorganz/stylua-bin':
         specifier: ^2.6.0
-        version: 2.6.0
+        version: 2.7.0
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
@@ -284,33 +284,33 @@ packages:
     peerDependencies:
       hono: ^4 || ^5.0.0-0
 
-  '@johnnymorganz/stylua-bin-darwin-arm64@2.6.0':
-    resolution: {integrity: sha512-1ZNdL7CV/dvxslxL31g+6EZnmBkU1SCP1tIItYoBJa2VlCkZMD615IqDybwlRWV6+ezeGd7ThZnQXotC6v6E9g==}
+  '@johnnymorganz/stylua-bin-darwin-arm64@2.7.0':
+    resolution: {integrity: sha512-NgU+i4GYAW3GwvcCpEXrrBc+7s1k1EjG7BHZV/VHwFg7IrMgydXPjm9hnuVcnmOyEM8wdgTeiZh0I7bLT8wZLw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@johnnymorganz/stylua-bin-darwin-x64@2.6.0':
-    resolution: {integrity: sha512-t7H7ppnMXTjGBMCth5x1WnzCMCVi9yUy0swuftoD0q9y+0GUClW4nolrqXqZY+GuXjPe8aJHxdWtVJHVai/n+g==}
+  '@johnnymorganz/stylua-bin-darwin-x64@2.7.0':
+    resolution: {integrity: sha512-0QOgCditBm1kFLA3g1oy+AfYVzGR1LkphVXOUYvtYFWQuA+redgFdemPKLAO3G6KyOlrgMaqaRif5t9JNa30rA==}
     cpu: [x64]
     os: [darwin]
 
-  '@johnnymorganz/stylua-bin-linux-arm64@2.6.0':
-    resolution: {integrity: sha512-y1LrXAUPxK549l8yiOMLmlddyLrQGDWKMbIMAumHNoBxYqe2jjBBfJ4hyATRsCqldxGLYFNjeJdcdiBxlM8nrw==}
+  '@johnnymorganz/stylua-bin-linux-arm64@2.7.0':
+    resolution: {integrity: sha512-aYSL2kbbY+kRJVnG5olOmo9nazKuAnmwbHQh0klZbDNYFLePVNUNzP6yPtHwhdM2FlRb2PMZkP6gdgVLXsWR6g==}
     cpu: [arm64]
     os: [linux]
 
-  '@johnnymorganz/stylua-bin-linux-x64@2.6.0':
-    resolution: {integrity: sha512-VxwSG6XqTvwe6ELV0YwWEo/PASR0tqwUhHWfBxhY4bBtYR7OB6PxJMXsFAl7m5MZKnFFl1TzUCcXY3au6gSGTA==}
+  '@johnnymorganz/stylua-bin-linux-x64@2.7.0':
+    resolution: {integrity: sha512-/cf0DWIH07AHReba3FC91eFGAsrSPDTlJWGcYs1RLeqHbZ0BPELO/xo+l0Icxw6IU3CDBECTAH5AQVG/k1DBrw==}
     cpu: [x64]
     os: [linux]
 
-  '@johnnymorganz/stylua-bin-win32-x64@2.6.0':
-    resolution: {integrity: sha512-XGzxXAXgbUdiAZNZFKgU8M3jfsTkNv+YbnfJnC2OL3ZG/sfS2FqJeIU0g+PhdLyubbdaQPMjBQYdjh+PI2ITpw==}
+  '@johnnymorganz/stylua-bin-win32-x64@2.7.0':
+    resolution: {integrity: sha512-nvmKaXHj5pr3B/6vg9X8xyYoDvslslS6PldVimUCv2WuyOMmqs1k93lAVGkpFkkh9LUmC2XViCa1bVY4yY0N+A==}
     cpu: [x64]
     os: [win32]
 
-  '@johnnymorganz/stylua-bin@2.6.0':
-    resolution: {integrity: sha512-cg3vKROljsCbPGIIxOuo+zNAulOjzarSzC6jijT8x3Y69NdFPjFktV8l3pxUBOh8hM9lRJheJ71qGCQVzBFQQw==}
+  '@johnnymorganz/stylua-bin@2.7.0':
+    resolution: {integrity: sha512-d4stOnh3zLnNphNQIfN4BtwoBUXYNRMhCVVSFBft4PRqQJRzD0ejVTNS78w6Z6j5Q7tYacFdFzS79C70HJnp2w==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -1638,28 +1638,28 @@ snapshots:
     dependencies:
       hono: 4.13.18
 
-  '@johnnymorganz/stylua-bin-darwin-arm64@2.6.0':
+  '@johnnymorganz/stylua-bin-darwin-arm64@2.7.0':
     optional: true
 
-  '@johnnymorganz/stylua-bin-darwin-x64@2.6.0':
+  '@johnnymorganz/stylua-bin-darwin-x64@2.7.0':
     optional: true
 
-  '@johnnymorganz/stylua-bin-linux-arm64@2.6.0':
+  '@johnnymorganz/stylua-bin-linux-arm64@2.7.0':
     optional: true
 
-  '@johnnymorganz/stylua-bin-linux-x64@2.6.0':
+  '@johnnymorganz/stylua-bin-linux-x64@2.7.0':
     optional: true
 
-  '@johnnymorganz/stylua-bin-win32-x64@2.6.0':
+  '@johnnymorganz/stylua-bin-win32-x64@2.7.0':
     optional: true
 
-  '@johnnymorganz/stylua-bin@2.6.0':
+  '@johnnymorganz/stylua-bin@2.7.0':
     optionalDependencies:
-      '@johnnymorganz/stylua-bin-darwin-arm64': 2.6.0
-      '@johnnymorganz/stylua-bin-darwin-x64': 2.6.0
-      '@johnnymorganz/stylua-bin-linux-arm64': 2.6.0
-      '@johnnymorganz/stylua-bin-linux-x64': 2.6.0
-      '@johnnymorganz/stylua-bin-win32-x64': 2.6.0
+      '@johnnymorganz/stylua-bin-darwin-arm64': 2.7.0
+      '@johnnymorganz/stylua-bin-darwin-x64': 2.7.0
+      '@johnnymorganz/stylua-bin-linux-arm64': 2.7.0
+      '@johnnymorganz/stylua-bin-linux-x64': 2.7.0
+      '@johnnymorganz/stylua-bin-win32-x64': 2.7.0
 
   '@jridgewell/resolve-uri@3.1.3': {}
 
