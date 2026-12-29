@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.0-beta.3](https://github.com/impossiblecode/overseer-nvim-mcp/compare/v1.0.0-beta.2...v1.0.0-beta.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* tell agents to turn pagers off in overseer tasks ([d9681e3](https://github.com/impossiblecode/overseer-nvim-mcp/commit/d9681e31efe621aeec719a69f6dfdad195525c4a))
+
+
+### Dependencies
+
+* update MCP SDK to 2.6.0 ([2f31679](https://github.com/impossiblecode/overseer-nvim-mcp/commit/2f31679dd9642853fe81a0e16b9e8c2b7bb47623))
+
+
+### Documentation
+
+* update the docs for 1.0 ([3723df1](https://github.com/impossiblecode/overseer-nvim-mcp/commit/3723df12ae43ffeb592bcd7552ffb8cd76167d10))
+* update the README for background tasks and current clients ([ad591d0](https://github.com/impossiblecode/overseer-nvim-mcp/commit/ad591d015f7109572a83a87e380a2dbbb6d0bbd8))
+
 ## [1.0.0-beta.2](https://github.com/impossiblecode/overseer-nvim-mcp/compare/v1.0.0-beta.1...v1.0.0-beta.2) (2026-12-29)
 
 
