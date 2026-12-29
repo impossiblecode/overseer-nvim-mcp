@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/impossiblecode/overseer-nvim-mcp/compare/v1.0.0-beta.3...v1.0.0) (2026-12-29)
+
+
+### Chores
+
+* release 1.0.0 ([8728c9d](https://github.com/impossiblecode/overseer-nvim-mcp/commit/8728c9dab8fecaa96e3e709b41403d484cb1cff4))
+
 ## [1.0.0-beta.3](https://github.com/impossiblecode/overseer-nvim-mcp/compare/v1.0.0-beta.2...v1.0.0-beta.3) (2026-12-29)
 
 
