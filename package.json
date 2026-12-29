@@ -30,7 +30,7 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@10.34.10",
+  "packageManager": "pnpm@12.31.0",
   "bin": {
     "overseer-nvim-mcp": "dist/overseer-nvim-mcp.mjs"
   },
@@ -55,11 +55,6 @@
     "precommit": "biome check . && pnpm run check:lua && pnpm run gen:lua:verify && tsc --noEmit && vitest run",
     "prepublishOnly": "pnpm run precommit && pnpm run build",
     "prepare": "husky"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.7",
