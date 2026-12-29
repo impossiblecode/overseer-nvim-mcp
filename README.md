@@ -23,7 +23,8 @@ long-running commands become real overseer tasks.
 
 - Neovim with [overseer.nvim](https://github.com/stevearc/overseer.nvim)
   (tested against `v2.1.0`)
-- Node >= 24
+- Node 24 or newer. On Node 22, install `overseer-nvim-mcp@0.3.1`, the last
+  version that supports it.
 - An MCP client running **inside** a Neovim terminal buffer
 
 ## Install
@@ -240,10 +241,9 @@ window, and the agent reads output over RPC without ever showing it.
 `dispose_timeout` changes the delay. `dispose_require_view` restores the stock
 behaviour for output the agent wants you to read yourself.
 
-`overseer_run` is for commands that **do not exit on their own**: dev servers,
-file watchers, `--watch` test runs. Short commands that terminate by themselves
-should stay on the agent's normal shell tool, where output is available in-band.
-Round-tripping a two-second build through start-then-poll is worse.
+Use `overseer_run` for commands that take a while: dev servers, file watchers,
+slow builds and test suites. Quick commands are better run in the agent's normal
+shell, which returns their output directly.
 
 ## An empty template list is normal
 

@@ -2,9 +2,10 @@
 
 ## Setup
 
-Requires **Node >= 24** and **pnpm 12**, pinned via `packageManager`. An
-up-to-date Corepack picks it up automatically (0.32 is too old). A global
-pnpm 10 cannot switch to it on its own.
+You need Node 24 or newer and pnpm 12. The exact pnpm version is pinned in
+`package.json`, and Corepack downloads it for you if your Corepack is recent
+enough (0.32 is too old). If you installed pnpm 10 globally, upgrade it first,
+because it can't switch to 12 by itself.
 
 ```
 pnpm install
@@ -39,21 +40,20 @@ blocks the commit; run `pnpm check:fix` to clear formatting, then commit again.
 
 Releases are automated with
 [release-please](https://github.com/googleapis/release-please), which derives the
-next version and the changelog **entirely from commit messages**. A commit that
-does not parse is silently omitted from the changelog, so this is not a style
-preference.
+next version and the changelog from the commit messages. If a message doesn't
+follow the format, the commit is left out of the changelog without a warning.
 
 ```
 feat: add overseer_run cwd option        -> minor bump, "Features"
 fix: trim PTY padding before slicing     -> patch bump, "Bug Fixes"
-docs: clarify $NVIM transport            -> no bump, "Documentation"
+docs: clarify $NVIM transport            -> patch bump, "Documentation"
 deps: bump @modelcontextprotocol/server  -> patch bump, "Dependencies"
 chore: / test: / ci: / refactor:         -> no bump, hidden from changelog
 ```
 
-Breaking changes take a `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer. While
-the package is pre-1.0, `bump-minor-pre-major` means breaking changes move the
-**minor** version, not the major.
+For a breaking change, add `!` after the type (`feat!: ...`) or a
+`BREAKING CHANGE:` footer. The next release will then be a new major version.
+Dropping support for a Node version is a breaking change.
 
 release-please owns `CHANGELOG.md`, `package.json`'s `version`, and
 `.release-please-manifest.json`, so do not hand-edit any of the three. Merging
@@ -117,11 +117,11 @@ the padding, not the output.
 read output from an RPC-started task). Both are commented at the call site. If
 you bump the pin, expect those two first.
 
-**The bundle must import nothing but `node:` builtins.** `deps.alwaysBundle` in
-`tsdown.config.ts` uses prefix regexes on purpose: the SDK is imported by
-subpath, and a bare package-name match silently leaves it external, dragging
-back the express/hono/jose tree while the build still reports success. CI
-asserts this directly.
+**The bundle must import nothing but `node:` builtins.** The code imports the SDK
+by subpath (`@modelcontextprotocol/server/stdio`), so the patterns in
+`deps.alwaysBundle` (`tsdown.config.ts`) have to match those subpaths too. If
+they only match the package name, the build still succeeds but leaves the SDK out
+of the bundle. CI checks the bundle's imports to catch this.
 
 ## Non-goals
 
@@ -133,9 +133,9 @@ with a concrete use case before sending a PR that adds one.
   overseer's providers return, verbatim. Filtering help-only entries means
   teaching this server one task runner's conventions, and it has to behave the
   same in a repo that has never heard of that runner.
-- **Push notifications on task state change.** `Task:subscribe(event, cb)` would
-  support it. Polling via `overseer_tail` is the default until something needs
-  more.
+- **Watching the whole task list.** An agent can follow one task until it ends,
+  with `wait` or `overseer_wait`. The server doesn't notify it about any other
+  tasks.
 - **Routing every command through overseer.** Short synchronous commands belong
   on the agent's own shell, where output comes back in-band. The boundary is
   documented in `overseer_run`'s description.

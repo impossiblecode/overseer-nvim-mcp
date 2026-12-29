@@ -14,8 +14,8 @@ credited in the release notes unless you ask not to be.
 
 ## Supported versions
 
-The package is pre-1.0. Only the latest published release receives fixes;
-there are no maintenance branches.
+Only the latest release gets security fixes. Older versions don't, including
+0.3.x, the last one that runs on Node 22.
 
 ## What counts as a vulnerability here
 
