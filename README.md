@@ -21,6 +21,11 @@ With this server, the agent starts long-running commands as overseer tasks. They
 show up in your list and you can stop them like any other task. The agent can
 also keep working while a task runs and be told when it ends.
 
+> [!WARNING]
+> Commands an agent starts with `overseer_run` run with your permissions, same as
+> anything you type in a terminal. Keep your client's approval prompts on for it,
+> unless you're fine with the agent running anything.
+
 ## Requirements
 
 - Neovim with [overseer.nvim](https://github.com/stevearc/overseer.nvim)
