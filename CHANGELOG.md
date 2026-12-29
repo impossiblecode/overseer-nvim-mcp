@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.2](https://github.com/impossiblecode/overseer-nvim-mcp/compare/v1.0.0-beta.1...v1.0.0-beta.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* flag startup failures as errors, reject unused follow arguments and set all tool hints ([4d6e4a8](https://github.com/impossiblecode/overseer-nvim-mcp/commit/4d6e4a8b642f763c1f5c690bccc32e942b12ecb2))
+
 ## [1.0.0-beta.1](https://github.com/impossiblecode/overseer-nvim-mcp/compare/v1.0.0-beta.0...v1.0.0-beta.1) (2026-11-16)
 
 
