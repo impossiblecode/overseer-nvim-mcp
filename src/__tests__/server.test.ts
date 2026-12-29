@@ -144,6 +144,6 @@ test("read-only tools carry readOnlyHint; mutating tools never do", () => {
     expect(tools[name]?.annotations?.readOnlyHint, name).toBe(true);
   }
   for (const name of ["overseer_run", "overseer_stop", "overseer_restart", "overseer_dispose"]) {
-    expect(tools[name]?.annotations?.readOnlyHint, name).toBeUndefined();
+    expect(tools[name]?.annotations?.readOnlyHint, name).toBe(false);
   }
 });

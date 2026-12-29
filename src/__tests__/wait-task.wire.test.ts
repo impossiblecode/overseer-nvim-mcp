@@ -156,6 +156,66 @@ it("overseer_run with wait on a task that exits during settle_ms returns the res
   if (id) track(id);
 }, 20000);
 
+it("overseer_run flags a task that fails during settle_ms as an error, with and without wait", async () => {
+  const request = await rawSession({ [TASKS]: {} });
+  for (const [label, follow] of [
+    ["plain", {}],
+    ["wait", { wait: true }],
+  ] as const) {
+    const name = `mcp wire run startup failure ${label}`;
+    const call = await request("tools/call", {
+      name: "overseer_run",
+      arguments: { cmd: nodeCmd("process.exit(3)"), name, settle_ms: 5000, ...follow },
+    });
+    for (const t of (await listTasks()).filter((t) => t.name === name)) track(t.id);
+    expect(call.result?.isError, label).toBe(true);
+    expect(text(call), label).toMatch(/exit_code"?[=:] ?3/);
+  }
+}, 20000);
+
+it("a task that exits 0 during settle_ms is not an error", async () => {
+  const request = await rawSession({ [TASKS]: {} });
+  const name = "mcp wire run startup success";
+  const call = await request("tools/call", {
+    name: "overseer_run",
+    arguments: { cmd: nodeCmd("process.exit(0)"), name, settle_ms: 5000 },
+  });
+  for (const t of (await listTasks()).filter((t) => t.name === name)) track(t.id);
+  expect(text(call)).toContain('"exit_code": 0');
+  expect(call.result?.isError).toBeFalsy();
+}, 20000);
+
+it("overseer_run and overseer_restart reject lines and timeout_ms without wait or match", async () => {
+  const request = await rawSession({ [TASKS]: {} });
+  const name = "mcp wire stray follow args";
+  for (const stray of [{ lines: 50 }, { timeout_ms: 5000 }, { wait: false, lines: 50 }]) {
+    const label = JSON.stringify(stray);
+    const call = await request("tools/call", {
+      name: "overseer_run",
+      arguments: { cmd: nodeCmd(stayAlive), name, settle_ms: 0, ...stray },
+    });
+    const leftover = (await listTasks()).filter((t) => t.name === name);
+    for (const t of leftover) track(t.id);
+    expect(call.result?.isError, label).toBe(true);
+    expect(text(call), label).toContain("`wait` or `match`");
+    expect(leftover, label).toEqual([]);
+  }
+
+  const { id } = await run({
+    cmd: nodeCmd(stayAlive),
+    name: "mcp wire stray restart",
+    settleMs: 0,
+  });
+  track(id);
+  const before = (await listTasks()).find((t) => t.id === id);
+  const call = await request("tools/call", {
+    name: "overseer_restart",
+    arguments: { task: id, lines: 50 },
+  });
+  expect(call.result?.isError).toBe(true);
+  expect((await listTasks()).find((t) => t.id === id)).toEqual(before);
+}, 20000);
+
 it("overseer_run with wait on a client without tasks returns the CLI command", async () => {
   const request = await rawSession({});
   const call = await request("tools/call", {

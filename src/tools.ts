@@ -5,6 +5,7 @@ import * as overseer from "./overseer.ts";
 import {
   clientSupportsTasks,
   createTaskResult,
+  failed,
   startWait,
   validateMatch,
   type WaitArgs,
@@ -12,6 +13,20 @@ import {
 } from "./wait-task.ts";
 
 const selector = z.union([z.number().int(), z.string().min(1)]);
+
+// openWorldHint is true only on run and restart: the command can reach the network
+const READ_ONLY = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+const ENDS_TASK = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: true,
+  openWorldHint: false,
+};
 
 type ToolResult = {
   content: { type: "text"; text: string }[];
@@ -30,7 +45,10 @@ function guard(fn: () => Promise<string>): Promise<ToolResult> {
 
 const json = (v: unknown) => JSON.stringify(v, null, 2);
 
-const text = (t: string): ToolResult => ({ content: [{ type: "text", text: t }] });
+const text = (t: string, isError = false): ToolResult => ({
+  content: [{ type: "text", text: t }],
+  ...(isError && { isError: true }),
+});
 
 function withoutSeq<T extends { seq: number }>(res: T): Omit<T, "seq"> {
   const { seq: _, ...rest } = res;
@@ -40,12 +58,32 @@ function withoutSeq<T extends { seq: number }>(res: T): Omit<T, "seq"> {
 const followInputs = {
   wait: z.boolean().optional(),
   match: z.string().optional(),
-  timeout_ms: z.number().int().positive().optional(),
-  lines: z.number().int().positive().optional(),
+  timeout_ms: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .describe("How long to follow the task before giving up; requires `wait` or `match`"),
+  lines: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .describe("Output lines in the final result, default 20; requires `wait` or `match`"),
 };
 
 type FollowArgs = { wait?: boolean; match?: string; timeout_ms?: number; lines?: number };
 const following = (a: FollowArgs) => a.wait === true || a.match !== undefined;
+
+function rejectStrayFollowArgs(a: FollowArgs): void {
+  if (following(a)) return;
+  const stray = (["lines", "timeout_ms"] as const).filter((k) => a[k] !== undefined);
+  if (stray.length === 0) return;
+  throw new overseer.OverseerError(
+    `cannot use ${stray.map((k) => `\`${k}\``).join(" and ")} without \`wait\` or \`match\`; ` +
+      "nothing was started. To read more output from a task, use overseer_tail.",
+  );
+}
 
 /**
  * Follows the task until it ends: a task reply where the client has MCP tasks,
@@ -61,7 +99,7 @@ async function followOrReturn(
   try {
     const start = await startWait(args);
     const prefix = head === undefined ? "" : `${head}\n`;
-    if ("done" in start) return text(prefix + formatTail(start.done));
+    if ("done" in start) return text(prefix + formatTail(start.done), failed(start.done));
     const id = start.pending.id;
     if (clientSupportsTasks(ctx)) {
       const until =
@@ -95,7 +133,7 @@ export function registerTools(server: McpServer, waitCli = "overseer-nvim-mcp"):
         "`origin` is 'agent' for tasks this server started and 'user' for the ones they started " +
         "themselves; only clean up your own.",
       inputSchema: z.object({}),
-      annotations: { readOnlyHint: true },
+      annotations: READ_ONLY,
     },
     () => guard(async () => json(await overseer.listTasks())),
   );
@@ -124,7 +162,7 @@ export function registerTools(server: McpServer, waitCli = "overseer-nvim-mcp"):
           .describe("Directory to search; defaults to nvim's current working directory"),
         filter: z.string().optional(),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: READ_ONLY,
     },
     (args) => guard(async () => json(await overseer.listTemplates(args.cwd, args.filter))),
   );
@@ -164,7 +202,7 @@ export function registerTools(server: McpServer, waitCli = "overseer-nvim-mcp"):
         wait_for: z.string().optional(),
         timeout_ms: z.number().int().positive().optional(),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: READ_ONLY,
     },
     (args) =>
       guard(async () => {
@@ -204,7 +242,7 @@ export function registerTools(server: McpServer, waitCli = "overseer-nvim-mcp"):
         lines: z.number().int().positive().optional(),
         timeout_ms: z.number().int().positive().optional(),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: READ_ONLY,
     },
     // the handler is typed to return a CallToolResult, which a task reply isn't
     (args, ctx) =>
@@ -291,11 +329,17 @@ export function registerTools(server: McpServer, waitCli = "overseer-nvim-mcp"):
           ),
         ...followInputs,
       }),
-      annotations: { destructiveHint: false },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
     },
     async (args, ctx) => {
       let started: overseer.RunResult;
       try {
+        rejectStrayFollowArgs(args);
         if (args.match !== undefined) {
           await validateMatch(args.match, clientSupportsTasks(ctx), args.lines, args.timeout_ms);
         }
@@ -315,7 +359,7 @@ export function registerTools(server: McpServer, waitCli = "overseer-nvim-mcp"):
           isError: true,
         };
       }
-      if (!following(args)) return text(json(withoutSeq(started)));
+      if (!following(args)) return text(json(withoutSeq(started)), (started.exit_code ?? 0) !== 0);
       return followOrReturn(
         ctx,
         waitCli,
@@ -343,11 +387,17 @@ export function registerTools(server: McpServer, waitCli = "overseer-nvim-mcp"):
         "Takes `wait`, `match`, `timeout_ms` and `lines` as overseer_run does, to follow the " +
         "restarted task until it ends.",
       inputSchema: z.object({ task: selector, force: z.boolean().optional(), ...followInputs }),
-      annotations: { destructiveHint: true },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
     },
     async (args, ctx) => {
       let restarted: { id: number; status: string; seq: number };
       try {
+        rejectStrayFollowArgs(args);
         if (args.match !== undefined) {
           await validateMatch(args.match, clientSupportsTasks(ctx), args.lines, args.timeout_ms);
         }
@@ -385,7 +435,7 @@ export function registerTools(server: McpServer, waitCli = "overseer-nvim-mcp"):
         "A name matching more than one task is an error listing the candidates. Running tasks the " +
         "user started are refused unless `force` is set, since a substring like 'dev' can match theirs.",
       inputSchema: z.object({ task: selector, force: z.boolean().optional() }),
-      annotations: { destructiveHint: true, idempotentHint: true },
+      annotations: ENDS_TASK,
     },
     (args) => guard(async () => json(await overseer.stop(args.task, args.force))),
   );
@@ -399,7 +449,7 @@ export function registerTools(server: McpServer, waitCli = "overseer-nvim-mcp"):
         "Disposing a finished task is unguarded; a running one the user started is refused " +
         "unless `force` is set. A name matching more than one task is an error.",
       inputSchema: z.object({ task: selector, force: z.boolean().optional() }),
-      annotations: { destructiveHint: true, idempotentHint: true },
+      annotations: ENDS_TASK,
     },
     (args) => guard(async () => json(await overseer.dispose(args.task, args.force))),
   );

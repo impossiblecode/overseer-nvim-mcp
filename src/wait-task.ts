@@ -342,7 +342,7 @@ async function outcomeText(state: WaitState, outcome: Outcome): Promise<string> 
   return parts.join("\n\n");
 }
 
-const failed = (o: Outcome) =>
+export const failed = (o: Pick<TailResult, "waited" | "exit_code">) =>
   o.waited === "disposed" ||
   (o.waited === "exited" && o.exit_code !== undefined && o.exit_code !== 0);
 

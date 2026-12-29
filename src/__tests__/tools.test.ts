@@ -77,6 +77,27 @@ test("overseer_run and overseer_restart take wait, match, timeout_ms and lines",
   }
 });
 
+test("every tool sets all four annotation hints", () => {
+  const server = new McpServer({ name: "overseer", version: "0.1.0" });
+  const hints: Record<string, Record<string, unknown>> = {};
+  const orig = server.registerTool.bind(server);
+  server.registerTool = (
+    name: string,
+    config: { annotations?: Record<string, unknown> },
+    cb: never,
+  ) => {
+    hints[name] = config.annotations ?? {};
+    return orig(name, config as never, cb);
+  };
+  registerTools(server);
+  expect(Object.keys(hints)).toHaveLength(8);
+  for (const [name, set] of Object.entries(hints)) {
+    for (const hint of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) {
+      expect(typeof set[hint], `${name} ${hint}`).toBe("boolean");
+    }
+  }
+});
+
 test("overseer_run description states the lifetime boundary", () => {
   const server = new McpServer({ name: "overseer", version: "0.1.0" });
   let runDesc = "";
