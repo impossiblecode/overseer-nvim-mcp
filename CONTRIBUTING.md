@@ -2,8 +2,8 @@
 
 ## Setup
 
-Requires **Node >= 22** and **pnpm** (the repo pins a version via `packageManager`,
-so Corepack will pick it up automatically).
+Requires **Node >= 22** and **pnpm 12**, pinned via `packageManager`. Corepack
+picks it up automatically; a global pnpm 10 cannot switch to it on its own.
 
 ```
 pnpm install

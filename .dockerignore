@@ -2,6 +2,7 @@
 *
 !package.json
 !pnpm-lock.yaml
+!pnpm-workspace.yaml
 !tsdown.config.ts
 !tsconfig.json
 !bin/**
