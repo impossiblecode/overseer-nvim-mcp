@@ -93,6 +93,10 @@ test("instructions carry the agent-failure knowledge that prompts cannot reach",
   // And a pointer to the diagnostics, since an empty list is where the agent
   // gets stuck first.
   expect(INSTRUCTIONS).toMatch(/diagnose/);
+
+  // A paged command never exits, so a wait on it never ends either.
+  expect(INSTRUCTIONS).toMatch(/pager/);
+  expect(INSTRUCTIONS).toMatch(/PAGER=cat/);
 });
 
 test("registers zero tools when $NVIM is unset", () => {

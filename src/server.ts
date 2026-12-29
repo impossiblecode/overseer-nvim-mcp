@@ -94,6 +94,11 @@ tools take. With --match it returns on a matching output line instead of on
 exit, which is how you wait for a dev server to come up without waiting for it
 to end.
 
+Tasks run in a terminal, so a command that uses a pager there (git log, gh run
+view) opens it and waits for a keypress: the task stays RUNNING and a wait on
+it never ends. Turn the pager off by starting cmd with
+"env", "PAGER=cat", "GIT_PAGER=cat", "GH_PAGER=cat".
+
 A raw cmd is a one-off: it lasts for this session and the user cannot run it
 again without you. If the user wants a task that persists, and no runner entry
 suits, register it directory-locally instead: require("overseer").
