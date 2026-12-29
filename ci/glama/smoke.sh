@@ -52,12 +52,12 @@ assert init.get("instructions"), "initialize result carries no instructions"
 
 tools = by_id[2]["result"]["tools"]
 names = sorted(t["name"] for t in tools)
-assert len(tools) == 7, f"expected 7 tools, got {len(tools)}: {names}"
+assert len(tools) == 8, f"expected 8 tools, got {len(tools)}: {names}"
 
 call = by_id[3]["result"]
 assert not call.get("isError"), f"overseer_list_tasks errored: {call}"
 
-print("smoke OK: instructions present, 7 tools, live nvim answered:")
+print("smoke OK: instructions present, 8 tools, live nvim answered:")
 for n in names:
     print(f"  {n}")
 EOF
