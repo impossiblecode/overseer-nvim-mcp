@@ -1,8 +1,8 @@
 # overseer-nvim-mcp
 
-An [MCP](https://modelcontextprotocol.io) server that gives a coding agent the
-same control over [overseer.nvim](https://github.com/stevearc/overseer.nvim)
-tasks that you have: list, tail, run, restart, stop, and dispose.
+An [MCP](https://modelcontextprotocol.io) server that lets a coding agent use
+[overseer.nvim](https://github.com/stevearc/overseer.nvim) the way you do. It can
+list, run, tail, restart, stop and dispose tasks.
 
 ![An agent starts a slow test run as an overseer task and follows it in the background; it answers another question while the run shows in the task list, then reports the failure when the task ends](https://raw.githubusercontent.com/impossiblecode/overseer-nvim-mcp/main/.github/demo-background-wait.gif)
 
@@ -13,11 +13,13 @@ tasks that you have: list, tail, run, restart, stop, and dispose.
 
 ## Why
 
-Your agent's shell tool and your overseer task list are separate execution
-worlds. A dev server the agent starts in its own shell is invisible in the task
-list, can't be stopped from it, and orphans its process tree when the session
-ends. Tasks *you* start get proper teardown. This closes that gap: the agent's
-long-running commands become real overseer tasks.
+When an agent starts a dev server in its own shell, you can't see it in your task
+list or stop it from there, and its processes can keep running after the session
+ends.
+
+With this server, the agent starts long-running commands as overseer tasks. They
+show up in your list and you can stop them like any other task. The agent can
+also keep working while a task runs and be told when it ends.
 
 ## Requirements
 
@@ -29,19 +31,20 @@ long-running commands become real overseer tasks.
 
 ## Install
 
-The server speaks stdio and is started by your MCP client. The command is
-always the same:
+Your MCP client starts the server with this command:
 
 ```
 npx -y overseer-nvim-mcp
 ```
 
-The client must run **inside a Neovim terminal buffer**; that is where the
-`$NVIM` socket it inherits comes from. Tools appear at the next session start,
-since MCP servers connect at startup. If the tools never appear, the usual
-cause is that `$NVIM` did not reach the server's environment: the server
-registers nothing without it, and some clients strip the environment they
-pass to servers.
+Run the client **inside a Neovim terminal buffer**. Neovim sets `$NVIM` there, and
+the server uses it to find your editor. Restart the client after adding the
+server so the tools load.
+
+If the tools don't appear, `$NVIM` probably didn't reach the server. Some clients
+don't pass their environment on to MCP servers, and without `$NVIM` the server
+registers no tools. The sections below show the extra setting where a client
+needs one.
 
 <details>
 <summary>Claude Code</summary>
@@ -68,11 +71,10 @@ args = ["-y", "overseer-nvim-mcp"]
 env_vars = ["NVIM"]
 ```
 
-The `env_vars` line is required. Codex passes stdio servers a fixed whitelist
-of variables (`HOME`, `PATH`, `TERM` and the like), `$NVIM` is not on it, and
-without it the server registers no tools.
+The `env_vars` line is required. Codex only passes a fixed list of variables to
+MCP servers (`HOME`, `PATH`, `TERM` and a few more), and `$NVIM` isn't one of them.
 
-Codex also won't reach for the server on its own; see
+Codex also needs to be told to use the server. See
 [Getting your agent to actually use it](#getting-your-agent-to-actually-use-it).
 
 </details>
@@ -93,12 +95,8 @@ In `~/.gemini/config/mcp_config.json`:
 }
 ```
 
-That user-global file is the one to use: the CLI's non-interactive print mode
-(`agy -p`) loads MCP servers from it and from nowhere else; a workspace-level
-`.agents/mcp_config.json` is silently ignored there.
-
-Antigravity also won't reach for the server on its own; see
-[Getting your agent to actually use it](#getting-your-agent-to-actually-use-it).
+To add it to one project only, put the same JSON in `.agents/mcp_config.json` in
+that project.
 
 </details>
 
@@ -159,11 +157,10 @@ In mcphub's servers config:
 }
 ```
 
-The `env` block is required: mcp-hub does not pass its own environment to the
-servers it spawns, so without it the server sees no `$NVIM` and registers no
-tools. The server operates on the Neovim instance that started the hub. A hub
-started outside Neovim has no `$NVIM` to forward, and mcp-hub reports this
-server as disconnected with `Variable 'NVIM' not found`.
+The `env` block is required because mcp-hub doesn't pass its environment to the
+servers it starts. The server controls the Neovim instance that started the hub.
+If the hub was started outside Neovim, mcp-hub shows this server as disconnected
+with `Variable 'NVIM' not found`.
 
 </details>
 
@@ -171,182 +168,89 @@ server as disconnected with `Variable 'NVIM' not found`.
 
 LazyVim ships an [overseer.nvim extra](https://www.lazyvim.org/extras/editor/overseer).
 Enable it with `:LazyExtras` (select `editor.overseer`), restart Neovim, then
-add the server to your MCP client as above. Nothing else is needed; the server
-talks to whatever overseer configuration you already have.
+add the server to your MCP client as above. It works with the overseer
+configuration you already have.
 
 ## Tools
 
 | Tool | Purpose |
 |------|---------|
-| `overseer_list_tasks` | Tasks with id, name, status, `exit_code`, `cmd`, `cwd`, timings, `origin` |
-| `overseer_list_templates` | Templates in a directory (npm, go-task, make, just, VS Code) with `provider`, `desc`, `params` |
-| `overseer_tail` | A task's output, with status; can block until a pattern appears |
-| `overseer_run` | Start a long-running command: a raw `cmd` array, or a `template` with `params`; `wait` or `match` follows it to the end |
-| `overseer_wait` | Follow a task you didn't start until it ends or prints a matching line |
-| `overseer_restart` | Restart a task by id or name substring; takes `wait` and `match` too |
+| `overseer_list_tasks` | List tasks with id, name, status, `exit_code`, `cmd`, `cwd`, timings and `origin` |
+| `overseer_list_templates` | List the templates available in a directory (npm, go-task, make, just, VS Code) |
+| `overseer_run` | Start a command (`cmd`) or a template (`template` and `params`). `wait` or `match` follows it in the background |
+| `overseer_wait` | Follow a task the agent didn't start, until it ends or prints a matching line |
+| `overseer_tail` | Read a task's output and status. Can wait a short time for a matching line |
+| `overseer_restart` | Restart a task. Takes `wait` and `match` too |
 | `overseer_stop` | Stop a running task |
-| `overseer_dispose` | Stop and remove a task from the list |
+| `overseer_dispose` | Stop a task and remove it from the list |
 
-The last three take `force`, and refuse a running task you started without it.
-
-Tasks are addressed by numeric id or a case-insensitive name substring, so an
-agent can say `"dev"` instead of tracking ids.
-
-## How it works
-
-The transport is `$NVIM`, the RPC socket Neovim exports to every process it
-spawns in a terminal buffer. Your MCP client inherits it, and this server, as a
-child of that client, inherits it in turn.
-
-Everything else follows from that:
-
-- With **`$NVIM` set**, the server registers eight tools, each one
-  `nvim_exec_lua` against overseer over msgpack-RPC.
-- With **`$NVIM` unset**, it registers nothing and gets out of the way. Running
-  outside Neovim is a no-op rather than an error.
-
-There is no socket discovery: no cwd hashing, no `lsof`, no
-`pgrep`. Those approaches are structurally broken (a cwd-hash scheme cannot tell
-a crashed instance's stale socket from a live one and will unlink working
-sockets; `pgrep` on macOS excludes the caller's own ancestors, which is exactly
-the Neovim instance that matters). `$NVIM` sidesteps both by construction.
-
-All user input (task names, commands, working directories) is passed as msgpack
-arguments and arrives in Lua as `...`. Nothing is ever interpolated into Lua
-source, so a task name cannot become code execution.
-
-## It shares your task list, so it stays out of your tasks
-
-You and the agent now start and stop tasks in the same list, and the agent
-can't see which ones you are using. Two rules stop it from acting on yours by
-mistake:
-
-- **A substring matching more than one task is an error** that lists the
-  candidates and asks for a numeric id. `"dev"` matches a dozen names in a
-  monorepo, and silently taking the first is how the wrong thing gets stopped.
-- **Tasks are tagged with who started them.** `overseer_list_tasks` reports `origin`
-  as `agent` or `user`, and `overseer_stop`, `overseer_restart` and
-  `overseer_dispose` refuse a **running** task you started yourself unless
-  `force` is passed. Finished tasks are not guarded: removing one doesn't stop
-  anything.
-
-The asymmetry is on purpose. A wrong refusal costs one extra call. A wrong stop
-kills your dev server, loses whatever state it held, and you would have no
-reason to connect it to the agent.
-
-Finished agent tasks remove themselves from the list five minutes after they
-complete. This is overseer's own `on_complete_dispose` with `require_view`
-cleared. By default its timer starts only once the output buffer is shown in a
-window, and the agent reads output over RPC without ever showing it.
-`dispose_timeout` changes the delay. `dispose_require_view` restores the stock
-behaviour for output the agent wants you to read yourself.
+The agent can refer to a task by its id or by part of its name, so `"dev"` works
+if only one task matches.
 
 Use `overseer_run` for commands that take a while: dev servers, file watchers,
 slow builds and test suites. Quick commands are better run in the agent's normal
 shell, which returns their output directly.
 
-## An empty template list is normal
+## Following a task in the background
 
-`overseer_list_templates` returns whatever overseer's providers discover, verbatim.
-Most repos declare nothing runnable and return an empty list. That is a
-legitimate answer, not an error. This is why `overseer_run` takes a raw `cmd` as
-its primary path: a template-only design would be unusable in the common case.
+With `wait: true`, `overseer_run` starts the task and lets the agent carry on. You
+can keep talking to it while the task runs. When the task ends, the agent gets the
+exit code, the last lines of output and any diagnostics overseer parsed:
 
-No provider-specific knowledge lives in this server. It does not filter or
-rewrite results, including help-only entries some task runners expose, because
-doing so would mean encoding one provider's conventions into a server that must
-behave identically in a repo that has never heard of it.
+```
+overseer_run  { cmd: [...], name: "tests", wait: true }   ->  background task
 
-What each entry carries:
-
-```json
-{
-  "name": "just fixture-just-generate",
-  "provider": "just",
-  "desc": "Generate output for a language",
-  "params": [{ "name": "lang", "type": "string", "required": true }],
-  "running_task_id": 128
-}
+MCP task completed:
+status=FAILURE exit_code=1 total=42 from=23 waited=exited
+...
 ```
 
-- **`desc` is an explicit `null`** when a provider supplies no descriptions.
-  npm and make never do; go-task and just usually do. An explicit null says
-  there is nothing to read, rather than leaving you guessing whether a field got
-  dropped somewhere.
-- **Entries with a description sort first.** That encodes nothing about any
-  provider, only about information content. A repo with a Taskfile *and* a
-  package.json would otherwise bury its documented half beneath dozens of bare
-  npm script names.
-- **`params` are the arguments a template takes**; `required` marks the ones
-  `overseer_run` will refuse the call without. Pass them as `params`. A missing
-  one is an error naming what it wanted rather than a prompt opened in your
-  editor.
-- **`running_task_id`** appears when a task of that name is already running.
-  It is a name match, so it can miss (a template invoked with params produces a
-  task named after the resolved command), but when it is there, it is the signal
-  not to start a second dev server on top of yours.
-- **`filter`** matches a substring against name and desc. Worth using: a
-  three-runner monorepo can return well over eighty entries.
+The agent is also told if the task is stopped, restarted or disposed.
+
+For a dev server, which doesn't end, use `match` with a pattern for its ready
+line. The agent is told when the line appears, and the dev server keeps running.
+If the dev server exits first, the agent is told that instead.
+
+This needs a client that supports MCP tasks, such as Claude Code. Other clients
+can use the [`wait` command](#the-wait-command).
 
 ## Getting your agent to actually use it
 
-On some clients this is automatic. The server returns MCP `instructions` in its
-initialize result, and clients that surface those put them in the agent's system
-prompt, where it is actually looking rather than buried among fifty tool
-descriptions. It states the lifetime boundary (long-running here, short commands
-on the shell) and tells the agent to check templates before reconstructing a
-command, follow long tasks with `wait` instead of polling, and clean up only
-its own tasks.
+The server sends the client instructions that tell the agent when to use overseer.
+What happens to them depends on the client:
 
-The server withholds those instructions when `$NVIM` is unset, for the same
-reason it registers no tools: a session that gets none should not be told how to
-use them.
+- **Claude Code** passes them to the model.
+- **Copilot CLI** passes them on for servers you allow
+  (`--allow-all-mcp-server-instructions` in scripted runs).
+- **Codex CLI** shows the model the tools but not the instructions
+  ([open issue](https://github.com/openai/codex/issues/29146)). If you ask it to
+  "start the dev server", it runs `npm run dev` in its own shell.
+- **Antigravity CLI** saves them to a file that the model can look up. In our tests
+  with version 1.6.5, it used overseer without being told to.
 
-Whether the instructions reach the model is the whole game, and clients differ:
-
-- **Claude Code** injects them. **Copilot CLI** injects them for servers whose
-  instructions you allow (`--allow-all-mcp-server-instructions` in scripted
-  runs).
-- **Codex CLI** shows the model the tool definitions but not the instructions,
-  and leaving servers untouched until prompted is a known
-  [open issue](https://github.com/openai/codex/issues/29146). Asked to "start
-  the dev server", it runs `npm run dev` in its own shell with the server
-  connected and working.
-- **Antigravity CLI** injects nothing at all: it writes the instructions and
-  every tool schema to files under `~/.gemini/antigravity-cli/mcp/overseer/`
-  that the model only reads once something points it there. Same prompt, same
-  result: its own shell.
-
-On those two, either name overseer in the prompt ("start the dev server in
-overseer" works on both) or say it once in the place the client actually
-reads: its context file. One line in `AGENTS.md` (Codex) or `GEMINI.md` (Antigravity)
-flips the same prompt to full overseer routing: templates checked first, task
-run by name, output tailed after.
-
-The markdown below is that one-time instruction, and it belongs in your
-project context file on every client (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, whatever yours reads).
-Clients re-read project instructions constantly, so they outweigh anything the
-server can send:
+With Codex, you can name overseer in the prompt: "start the dev server in
+overseer". To avoid repeating that, add the text below to your project's
+`AGENTS.md`. If another client keeps using its own shell, add it to that client's
+context file, such as `CLAUDE.md` or `GEMINI.md`.
 
 ```markdown
 ## Long-running commands
 
-Start dev servers, file watchers and `--watch` test runs with `overseer_run`,
-not the shell. They then appear in my task list, I can stop them myself, and
-their process trees get torn down properly instead of being orphaned.
+Use `overseer_run`, not your shell, for dev servers, file watchers and commands
+that take several minutes. That way I can see them in my task list and stop them
+myself. Before starting one, check `overseer_list_templates`. If the repo has a
+matching template, run it by name.
 
-Short commands that exit on their own stay on the shell, even when the repo
-has a template for them: their output is in-band there, which is what you want.
+To find out when a task ends, pass `wait: true` instead of checking it
+repeatedly. For a dev server, pass `match` with a pattern for its ready line.
 
-Before starting a long-running command, check `overseer_list_templates`. If the
-repo declares one that matches, run it by name rather than reconstructing the
-command.
+Run everything else in your normal shell, including a build or a single test run,
+even if the repo has a template for it.
 ```
 
-If that still isn't enough, a `PreToolUse` hook makes it deterministic. This one
-blocks the shell for a few unambiguous cases and tells the agent what to do
-instead. Start narrow and add patterns you actually hit, since a hook that fires
-on the wrong thing is worse than none:
+If the agent still uses its shell, you can block specific commands with a
+`PreToolUse` hook. This example is for Claude Code. Start with a few patterns and
+add more as you need them, so it doesn't block commands you want in the shell.
 
 ```bash
 #!/usr/bin/env bash
@@ -354,7 +258,7 @@ on the wrong thing is worse than none:
 # to the agent. Receives the tool call as JSON on stdin.
 cmd=$(jq -r '.tool_input.command // ""')
 case "$cmd" in
-  *"vitest run"*) ;; # one-shot, stays on the shell
+  *"vitest run"*) ;; # exits by itself
   *" --watch"*|*"vitest"*|*"npm run dev"*|*"pnpm dev"*|*"yarn dev"*)
     echo "This looks long-running. Use overseer_run so it lands in the task list and can be stopped." >&2
     exit 2
@@ -376,15 +280,53 @@ exit 0
 }
 ```
 
-### Waiting, without spinning
+## Your own tasks
 
-An agent driving a task by hand ends up guessing: start it, tail, get nothing,
-tail again, get nothing. It has no way to sleep, so every guess is a round-trip
-you watch scroll past.
+The agent works in the same task list as you, so there are two safeguards:
 
-`overseer_tail` takes a `wait_for` regex instead. It returns the moment a
-matching line appears, or when the task exits, or at `timeout_ms`, and says
-which of the three happened, so a timeout can't be misread as success:
+- **Your running tasks need `force`.** Each task has an `origin`, either `agent` or
+  `user`. `overseer_stop`, `overseer_restart` and `overseer_dispose` refuse to
+  touch a running task you started unless the agent passes `force`. Finished tasks
+  can be removed without it.
+- **A partial name has to match only one task.** If it matches several, the call
+  fails and lists them so the agent can choose one by id.
+
+Tasks the agent started are removed from the list five minutes after they finish.
+`dispose_timeout` changes the delay. With `dispose_require_view`, the countdown
+only starts once you have opened the task's output.
+
+## Templates
+
+`overseer_list_templates` returns what overseer finds in the project: npm scripts,
+Taskfile tasks, Makefile targets and so on. Many repos have none, so an empty list
+is normal. The agent can still run any command with `cmd`.
+
+```json
+{
+  "name": "just fixture-just-generate",
+  "provider": "just",
+  "desc": "Generate output for a language",
+  "params": [{ "name": "lang", "type": "string", "required": true }],
+  "running_task_id": 128
+}
+```
+
+- `desc` is `null` when the provider has no description. npm and make never have
+  one. Templates with a description are listed first.
+- `params` are the template's arguments. If a required one is missing,
+  `overseer_run` returns an error that names it. It won't open a prompt in your
+  editor.
+- `running_task_id` means a task with that name is already running, so the agent
+  shouldn't start another. It only compares names, so it can miss a task that was
+  started with `params`.
+
+To search names and descriptions, pass `filter`. It helps in a large monorepo.
+
+## Reading output
+
+`overseer_tail` returns the last lines of a task's output. With `wait_for`, it
+waits until a line matches a regex, the task exits or `timeout_ms` runs out. The
+`waited` field says which one happened:
 
 ```
 overseer_tail { task: 48, wait_for: "ready - listening" }
@@ -397,8 +339,11 @@ ready - listening on http://localhost:3000
 GET /route-4 200
 ```
 
-`total` is a cursor. Pass it back as `since` and you get only what is new,
-rather than re-reading the same screenful every poll:
+The conversation is blocked during this wait, so it's best for a few seconds. For
+anything longer, [follow the task in the background](#following-a-task-in-the-background).
+Neovim stays responsive in both cases.
+
+To read only new output, pass the last `total` back as `since`:
 
 ```
 overseer_tail { task: 48, since: 5 }
@@ -410,63 +355,24 @@ GET /route-7 200
 GET /route-8 200
 ```
 
-`from` is the index the block actually starts at. If it is greater than
-`since + 1`, output scrolled past between calls and you are looking at a gap
-rather than a continuation.
+`from` is the first line returned. If it's higher than `since + 1`, some lines were
+missed in between.
 
-`overseer_run` waits briefly too, up to `settle_ms` (default 1500, `0` to
-disable), returning as soon as the task produces output or exits. A command that
-dies on startup reports its failure there instead of returning the same bare id
-a healthy dev server would.
+`overseer_run` also waits briefly after starting a task, until it prints something
+or exits. If the command has already failed by then, the call returns an error.
+`settle_ms` sets the longest wait (1500 by default, `0` to turn it off).
 
-**The waiting happens in Node.** This server runs inside
-your editor, and `vim.wait` does not process input, so a fifteen-second wait in
-Lua would freeze your session for fifteen seconds. Polling over the local socket
-keeps Neovim responsive, and you never see the round-trips.
+## The `wait` command
 
-### Waits longer than a few seconds
-
-While the agent waits inside a tool call, the conversation is blocked. You can't
-ask it anything and it can't do anything else. That's fine for a dev server
-coming up, but not for a ten-minute test run.
-
-On clients that support MCP tasks (Claude Code does), `overseer_run` with
-`wait: true` returns a task the client follows in the background. The agent
-keeps working and is told when the overseer task exits, fails, is stopped,
-restarted or disposed, with its exit code, last output lines and any
-diagnostics overseer parsed. With `match` instead, it is told when a matching
-line appears, which is how it waits for a dev server to come up. `overseer_wait`
-does the same for a task the agent didn't start.
-
-```
-overseer_run  { cmd: [...], name: "tests", wait: true }   ->  background task
-
-MCP task completed:
-status=FAILURE exit_code=1 total=42 from=23 waited=exited
-...
-```
-
-Underneath, the server follows each task through overseer's own
-`Task:subscribe` events, so a restart between two checks reads as a restart
-rather than a stop.
-
-Clients without MCP tasks get a shell command instead, from a second entry
-point:
+For clients without MCP tasks, the package includes a command that waits for a
+task:
 
 ```
 overseer-nvim-mcp wait <task> [--match <regex>] [--lines <n>] [--timeout <secs>]
 ```
 
-It connects to the same `$NVIM`, blocks until the task finishes, prints its
-output and exits with the task's own exit code (`124` on timeout, `125` if the
-wait itself failed). `<task>` is an id or a name substring, the same selector
-the tools take. `--match` returns on a matching output line instead, which is
-how you wait for a dev server to come up.
-
-The task itself is unchanged. `overseer_run` starts it in Neovim and it shows up
-in your list as usual. The agent runs `wait` as a background shell command, if
-its shell tool can, keeps working, and gets woken with the output when the task
-ends:
+The agent runs it as a background shell command, if its shell tool supports that,
+and gets the output when the task ends:
 
 ```
 overseer_run  { cmd: [...], name: "wait demo" }   ->  { id: 114, status: RUNNING }
@@ -478,27 +384,25 @@ tick 1
 all done
 ```
 
-The server instructions give the agent the full command, built from the
-server's own `argv[1]`, since under `npx -y overseer-nvim-mcp` the bin name
-isn't on `PATH`.
+`<task>` is an id or part of a name. The command exits with the task's exit code,
+`124` if it timed out or `125` if the wait itself failed. With `--match`, it
+returns when a line matches.
 
-## Slash commands and attachable resources
+With `npx`, `overseer-nvim-mcp` isn't on your `PATH`. The server's instructions
+give the agent the full command to use.
 
-Tools are what the agent calls. The server also publishes two things *you* drive.
+## Slash commands and resources
 
-**Prompts** appear as slash commands (`/mcp__overseer__...` in Claude Code). The
-server generates them per invocation, so they inspect your live editor state
-rather than reciting a generic answer:
+The server adds two prompts, which clients can show as slash commands
+(`/mcp__overseer__...` in Claude Code):
 
-- **`directory_local_task`** defines a task for a project that has no npm
-  script, Makefile or Taskfile, using overseer's own `register_template` in a
-  `.nvim.lua`. It checks whether `exrc` is actually on and whether a `.nvim.lua`
-  already exists, and includes the two things that make a correct setup look
-  broken: it will not appear until Neovim restarts, and Neovim will ask you to
-  `:trust` the file.
-- **`diagnose`** explains why overseer is not showing the tasks you expect.
-  Overseer records, per provider, why it contributed nothing, and that reason is
-  otherwise invisible:
+- **`directory_local_task`** helps you define a task for a project without npm
+  scripts, a Makefile or a Taskfile. It uses overseer's `register_template` in a
+  `.nvim.lua` file, and checks whether you already have that file and whether
+  `exrc` is on. The new task appears after you restart Neovim and `:trust` the
+  file.
+- **`diagnose`** explains why overseer isn't showing the tasks you expect. It lists
+  what each provider found, or why it found nothing:
 
   ```
   - `npm`: 11/11 available
@@ -506,25 +410,20 @@ rather than reciting a generic answer:
   - `mise`: 0/0 available - Command "mise" not found
   ```
 
-  Which distinguishes "nothing to read here" from "that runner isn't installed",
-  a distinction an empty list cannot make.
-
-**Resources** are attachable rather than called:
+You can also attach these resources to a conversation:
 
 - `overseer://tasks`: the whole task list as JSON
-- `overseer://task/{id}/output`: one task's output, with a status line
+- `overseer://task/{id}/output`: one task's output and status
 
-The server enumerates the per-task URIs with live ids and supports completion,
-so a client can offer the tasks that exist instead of making you look one up.
+## How it works
 
-## Notes
+Neovim sets `$NVIM` to the address of its RPC socket in every terminal it opens.
+Your MCP client inherits that variable and passes it to this server, which uses it
+to call overseer in your editor. Outside Neovim, the server starts without any
+tools.
 
-- Output from a task started over RPC lives in the strategy's pending buffer, not
-  a terminal buffer, until you open the overseer panel. `overseer_tail` reads
-  both, strips ANSI colour codes and carriage returns, and trims the PTY's blank
-  padding so you get clean log lines rather than the bottom of an empty grid.
-- `exit_code` is absent while a task is running and present once it exits, which
-  is how an agent distinguishes a clean finish from a crash.
+Task names, commands and paths are sent as data and never inserted into Lua code,
+so they can't run as code in your editor.
 
 ## Contributing
 
